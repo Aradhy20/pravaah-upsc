@@ -296,9 +296,9 @@ async function runFullAudit() {
     for (const top of sub.topics) {
       const topQCount = await prisma.question.count({ where: { topicId: top.id } });
       subjectRows.push({
-        subjectCode: sub.code,
+        subjectCode: sub.slug,
         subjectName: sub.name,
-        topicCode: top.code,
+        topicCode: top.slug,
         topicName: top.name,
         questionCount: topQCount,
         subjectTotal: qCount,
@@ -306,7 +306,7 @@ async function runFullAudit() {
     }
     if (sub.topics.length === 0) {
       subjectRows.push({
-        subjectCode: sub.code,
+        subjectCode: sub.slug,
         subjectName: sub.name,
         topicCode: 'NONE',
         topicName: 'No Topics Defined',
