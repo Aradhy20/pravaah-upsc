@@ -19,12 +19,12 @@ The **Mistake Intelligence Lab** transforms incorrect responses from passive fai
 
 ---
 
-## 2. Closed-Loop SM-2 Spaced Repetition Integration
+## 2. Closed-Loop Spaced Repetition Integration
 
 When a mistake is classified via `POST /api/v1/user/mistakes`:
 1. A record is inserted into `UserMistakeClassification`.
 2. The question is automatically queued into `ReviewSchedule` with an initial 1-day interval ($I_1 = 1$, Ease Factor $EF = 2.5$).
-3. The SuperMemo-2 algorithm schedules subsequent reviews at 3 days, 7 days, 16 days, and 35 days upon successful resolution.
+3. The spaced repetition schedule prompts subsequent reviews at 3 days, 7 days, 14 days, and 30 days upon review.
 4. When a student demonstrates consistent correct recall, `isResolved` is set to `true`.
 
 ---

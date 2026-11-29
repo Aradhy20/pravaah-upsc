@@ -637,7 +637,7 @@ export default function SyllabusVaultPage() {
           <div className="relative z-10 max-w-2xl mx-auto">
             <h2 className="font-serif text-2xl sm:text-3xl font-bold">Ready to Put Strategy into Practice?</h2>
             <p className="mt-3 text-heritage-cream/90 text-sm sm:text-base leading-relaxed">
-              Solve verified UPSC CSE questions with official UPSC answer keys, statement-by-statement evidence, and automated SuperMemo-2 mistake revision.
+              Solve verified UPSC CSE questions with official UPSC answer keys, statement-by-statement evidence, and automated spaced repetition mistake revision.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-4">
               <Link

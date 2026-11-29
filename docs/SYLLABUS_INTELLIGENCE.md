@@ -44,8 +44,8 @@ Every student's progress on each micro-node is persisted in the `TopicMastery` r
 | **0** | `NOT_STARTED` | Zero questions attempted, zero notes reviewed | Begin foundational NCERT reading |
 | **1** | `IN_PROGRESS` | Concept read, fewer than 5 PYQs attempted | Complete introductory subject drills |
 | **2** | `PRACTICED` | >= 5 PYQs attempted, accuracy between 50% and 75% | Review explanations and mistake notes |
-| **3** | `REVISED` | Passed 1 spaced repetition review cycle | Scheduled for 14-day SM-2 recall |
-| **4** | `MASTERED` | >= 10 PYQs attempted, accuracy > 80%, SM-2 interval > 30 days | Maintained in long-term retention queue |
+| **3** | `REVISED` | Passed 1 spaced repetition review cycle | Scheduled for 14-day spaced recall |
+| **4** | `MASTERED` | >= 10 PYQs attempted, accuracy > 80%, spaced interval > 30 days | Maintained in long-term retention queue |
 
 ---
 

@@ -40,10 +40,10 @@ Where:
 - Formula:
   $$S_{\text{Syllabus}} = \frac{N_{\text{practiced}}}{N_{\text{total}}} \times 100$$
 
-### Pillar 4: Spaced Repetition Retention Consistency ($S_{\text{SM2}}$) — Weight: 20%
-- Adherence to the SM-2 review queue and successful retention of previously logged mistakes.
+### Pillar 4: Spaced Repetition Retention Consistency ($S_{\text{Spaced}}$) — Weight: 20%
+- Adherence to the spaced repetition review queue and successful retention of previously logged mistakes.
 - Formula:
-  $$S_{\text{SM2}} = \left(1 - \frac{\text{Overdue Unreviewed Revisions}}{\max(1, \text{Total Active Revisions})}\right) \times 100$$
+  $$S_{\text{Spaced}} = \left(1 - \frac{\text{Overdue Unreviewed Revisions}}{\max(1, \text{Total Active Revisions})}\right) \times 100$$
 
 ---
 

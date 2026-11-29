@@ -63,7 +63,7 @@ export default function RevisionPage() {
           </h1>
         </div>
         <p className="mt-1 text-sm text-heritage-secondary">
-          Algorithmic spaced repetition queue (SM-2 intervals) for questions answered incorrectly during practice or tests
+          Algorithmic spaced repetition queue for questions answered incorrectly during practice or tests
         </p>
       </div>
 

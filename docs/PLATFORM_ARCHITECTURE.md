@@ -41,7 +41,7 @@ Pravaah UPSC is engineered as a high-performance, mobile-first intelligence and 
     |   - 1,085+ Verified Questions     |          | (Free/Beginner/    |
     |   - Multi-Exam Directory (8 Exams)|          |  Achiever/Scholar) |
     |   - Current Affairs & Quizzes     |          +--------------------+
-    |   - ReviewSchedule (SM-2 Spaced)  |
+    |   - ReviewSchedule (Spaced Rep)   |
     +-----------------+-----------------+
                       ^
                       |
@@ -77,5 +77,5 @@ Pravaah UPSC is engineered as a high-performance, mobile-first intelligence and 
 - Timed practice mode, live word counter, structure audit checklist (Intro, Body Dimensions, Case Studies, Way Forward), and self-evaluation scoring rubric.
 
 ### E. Spaced-Repetition Revision Hub
-- Built on the SuperMemo-2 (SM-2) memory retention algorithm.
+- Built on a scheduled spaced repetition retention interval model.
 - Tracks failed attempts in Learn Mode, Timed Mock Tests, and Daily Quizzes, scheduling subsequent reviews at intervals of 1, 3, 7, 14, and 30 days.

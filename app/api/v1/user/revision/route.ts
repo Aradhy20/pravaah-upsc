@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { calculateSM2 } from "@/lib/sm2";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +41,6 @@ export async function GET(request: NextRequest) {
       repetitionCount: item.repetitionCount,
       intervalDays: item.intervalDays,
       easeFactor: item.easeFactor,
-      lastQuality: (item as any).lastQuality ?? 3,
       nextReviewDate: item.nextReviewDate,
       question: {
         id: item.question.id,
@@ -93,7 +91,7 @@ export async function POST(request: NextRequest) {
       );
     }
     const body = await request.json().catch(() => ({}));
-    const { scheduleId, questionId, action, quality, isCorrect } = body;
+    const { scheduleId, questionId, action } = body;
 
     const whereClause: any = { userId: user.id };
     if (scheduleId) whereClause.id = scheduleId;
@@ -131,47 +129,29 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Determine SM-2 quality (0 to 5)
-    let q: number;
-    if (typeof quality === "number" && quality >= 0 && quality <= 5) {
-      q = Math.round(quality);
-    } else if (isCorrect === true) {
-      q = 4;
-    } else if (isCorrect === false) {
-      q = 1;
-    } else {
-      q = 3;
-    }
-
-    // Calculate real SM-2 schedule
-    const sm2 = calculateSM2({
-      repetitions: item.repetitionCount,
-      interval: item.intervalDays,
-      easeFactor: item.easeFactor,
-      quality: q,
-    });
+    // Fixed interval progression (1, 3, 7, 14, 30 days)
+    const FIXED_INTERVALS = [1, 3, 7, 14, 30];
+    const nextRepetition = item.repetitionCount + 1;
+    const intervalDays = FIXED_INTERVALS[Math.min(nextRepetition - 1, FIXED_INTERVALS.length - 1)] || 30;
+    const nextReviewDate = new Date(Date.now() + intervalDays * 86400000);
 
     const updated = await prisma.reviewSchedule.update({
       where: { id: item.id },
       data: {
-        repetitionCount: sm2.repetitions,
-        intervalDays: sm2.interval,
-        easeFactor: sm2.easeFactor,
-        lastQuality: q,
-        nextReviewDate: sm2.nextReviewDate,
-        isResolved: sm2.repetitions >= 5 && q >= 4,
+        repetitionCount: nextRepetition,
+        intervalDays,
+        nextReviewDate,
         updatedAt: new Date(),
       },
     });
 
     return NextResponse.json({
       success: true,
-      message: `Question rescheduled via SM-2 for review in ${sm2.interval} day(s).`,
+      message: `Question rescheduled via spaced repetition for review in ${intervalDays} day(s).`,
       data: {
         scheduleId: updated.id,
         repetitions: updated.repetitionCount,
         intervalDays: updated.intervalDays,
-        easeFactor: updated.easeFactor,
         nextReviewDate: updated.nextReviewDate,
         isResolved: updated.isResolved,
       },

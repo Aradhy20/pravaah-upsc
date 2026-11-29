@@ -13,7 +13,7 @@ Pravaah UPSC defines exactly four membership tiers designed to support Civil Ser
 | Tier | Canonical Code | Display Name | Target Persona | Core Features |
 | :--- | :--- | :--- | :--- | :--- |
 | **0** | `FREE` | **Free Aspirant** | Beginners & Evaluators | 15 authentic PYQs/day, Daily 5-Q Quiz, Official Answer Keys, 5 Bookmarks, 3 Notes |
-| **1** | `PLUS` | **Aspirant Plus** | Foundation Builders | 50 authentic PYQs/day, SM-2 Spaced Mistake Notebook, 1 Full Mock/mo, 50 Notes/Bookmarks |
+| **1** | `PLUS` | **Aspirant Plus** | Foundation Builders | 50 authentic PYQs/day, Spaced Repetition Mistake Notebook, 1 Full Mock/mo, 50 Notes/Bookmarks |
 | **2** | `PRO` | **Aspirant Pro** *(Flagship)* | Serious Prelims & Mains Candidates | Unlimited PYQs, 2-Hr Timed Mock Simulator (+2/-0.666), AI Personal Mentor (100 msgs), Mission Control, 5 Mains Evaluations/mo |
 | **3** | `ELITE` | **Aspirant Elite** | Advanced Mastery Candidates | Unlimited PYQs, AI Personal Mentor (300 msgs), 15 Mains Evaluations/mo, Current Affairs Converter, Priority WhatsApp Support |
 

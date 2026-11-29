@@ -12,7 +12,7 @@ export const en = {
   "nav.mockTests": "Simulated Mock Tests",
   "nav.mockTestsSub": "Full-length 100Q tests with timer & negative marking",
   "nav.revision": "Intelligent Spaced Revision",
-  "nav.revisionSub": "SM-2 spaced mistake repetition queue",
+  "nav.revisionSub": "Spaced mistake repetition queue",
   "nav.syllabus": "UPSC Syllabus Knowledge Tree",
   "nav.syllabusSub": "Official syllabus nodes, micro-topics & books",
   "nav.ncert": "NCERT Knowledge Base",

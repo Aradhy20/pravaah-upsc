@@ -168,7 +168,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // 2. Ensure question is queued in SM-2 ReviewSchedule for spaced repetition
+    // 2. Ensure question is queued in ReviewSchedule for spaced repetition
     const nextReview = new Date(Date.now() + 86400000); // 1 day interval for initial mistake
     await prisma.reviewSchedule.upsert({
       where: {

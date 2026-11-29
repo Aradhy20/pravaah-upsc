@@ -3,7 +3,7 @@
 **Routes:** `/revision`, `/mistakes`  
 **API Endpoint:** `/api/v1/user/mistakes`  
 **Platform:** Pravaah UPSC (`https://pravaah-upsc.vercel.app/`)  
-**Core Methodology:** 6 Cognitive Error Classifications + SuperMemo-2 (SM-2) Spaced Repetition
+**Core Methodology:** 6 Cognitive Error Classifications + Spaced Repetition Remediations
 
 ---
 
@@ -41,7 +41,7 @@ Whenever an aspirant marks an incorrect option, the system prompts classificatio
 2. **`FACTUAL_CONFUSION` (तथ्यात्मक भ्रम):**
    - Concept is understood, but specific factual data was misremembered.
    - *Example:* Confusing Hundru Falls (Subarnarekha) with Dhuandhar Falls (Narmada).
-   - *Remedy:* Flashcard memory drill via SM-2.
+   - *Remedy:* Flashcard memory drill via spaced repetition.
 
 3. **`SILLY_MISTAKE` (लापरवाही):**
    - The candidate knew the correct answer but misread the question stem (e.g., overlooked **"Which of the statements given above is NOT correct?"**).
@@ -61,9 +61,9 @@ Whenever an aspirant marks an incorrect option, the system prompts classificatio
 
 ---
 
-## 3. SuperMemo-2 (SM-2) Spaced Repetition Integration
+## 3. Spaced Repetition Integration
 
-Pravaah UPSC applies an adapted variant of the SuperMemo-2 algorithm (`ReviewSchedule` model) to automate error recovery:
+Pravaah UPSC applies a scheduled spaced repetition model (`ReviewSchedule` model) to automate error recovery:
 
 $$I(n) = \begin{cases} 1 & \text{if } n = 1 \\ 6 & \text{if } n = 2 \\ I(n-1) \times EF & \text{if } n > 2 \end{cases}$$
 

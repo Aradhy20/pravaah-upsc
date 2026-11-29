@@ -66,7 +66,7 @@ const INITIAL_PLANS = [
       { code: "PYQ_PRACTICE", name: "Expanded daily practice (50 questions/day)", isIncluded: true },
       { code: "EXPLANATIONS", name: "Detailed pedagogical explanations & elimination notes", isIncluded: true },
       { code: "ADVANCED_ANALYTICS", name: "Subject-wise accuracy and speed analytics", isIncluded: true },
-      { code: "MISTAKE_REVISION", name: "SuperMemo-2 Spaced Repetition Mistake Notebook", isIncluded: true },
+      { code: "MISTAKE_REVISION", name: "Spaced Repetition Mistake Notebook", isIncluded: true },
       { code: "BOOKMARKS_LIMIT", name: "Personal bookmarks allowance (50)", isIncluded: true },
       { code: "NOTES_LIMIT", name: "Private study notes allowance (50)", isIncluded: true },
       { code: "TIMED_EXAMS", name: "Timed 2-Hour Examination Simulator", isIncluded: true },

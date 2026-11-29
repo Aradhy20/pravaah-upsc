@@ -149,7 +149,7 @@ export async function GET(request: NextRequest) {
           instructions:
             revisionItemsDue.length === 0
               ? "All caught up! Practice the daily quiz or PYQ explorer to populate your mistake revision queue."
-              : "Review these questions today to reinforce memory retention based on the SuperMemo-2 algorithm.",
+              : "Review these questions today to reinforce memory retention based on spaced repetition intervals.",
         },
       },
     });

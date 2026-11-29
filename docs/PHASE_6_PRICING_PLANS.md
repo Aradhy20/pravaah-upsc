@@ -30,7 +30,7 @@
 | **Syllabus Intelligence Map** | Basic Explorer | Basic Explorer | **Full Micro-Node Tree** | **Full Micro-Node Tree** |
 | **Prelims Readiness Analytics**| None | Subject Accuracy Table | **0–100 Index & Telemetry** | **Deep Diagnostic Reports** |
 | **CSAT Survival Coach** | None | Sectional Drills | **Full Speed Drills & Cutoff**| **Advanced Diagnostic Set** |
-| **Mistake Intelligence Lab** | None | Mistake Notebook | **SM-2 Spaced Repetition** | **SM-2 Spaced Repetition** |
+| **Mistake Intelligence Lab** | None | Mistake Notebook | **Spaced Repetition** | **Spaced Repetition** |
 | **Personal Bookmarks** | Quota of 5 | Quota of 50 | **Unlimited** with Tags | **Unlimited** with PDF Export |
 | **Private Study Notes** | Quota of 3 | Quota of 50 | **Unlimited** | **Unlimited** with Syllabus Link |
 | **Support Desk Channel** | Community Forum | Standard Email | Standard WhatsApp | **Priority Phone & WhatsApp SLA** |

@@ -139,7 +139,7 @@ export default function SystemFlowPage() {
       description:
         "Any MCQ you answer incorrectly in Learn Mode or Timed Exams is automatically captured into your personalized Spaced Repetition Queue. Tested again at 1, 3, 7, and 14-day intervals until fully resolved.",
       keyFeatures: [
-        "SuperMemo-2 spaced interval algorithm",
+        "Scheduled spaced repetition intervals",
         "Never repeat the same factual mistake twice",
         "Instant resolve or reschedule controls",
       ],
@@ -486,7 +486,7 @@ export default function SystemFlowPage() {
                   <h3 className="text-base font-bold text-slate-900">Spaced Repetition Algorithm</h3>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  Pravaah implements an adapted <strong>SuperMemo-2 (SM-2)</strong> interval algorithm. When a question is attempted incorrectly, it is queued for review with dynamic intervals:
+                  Pravaah implements a scheduled <strong>spaced repetition</strong> interval model. When a question is attempted incorrectly, it is queued for review with spaced intervals:
                 </p>
                 <div className="mt-4 grid grid-cols-4 gap-2 text-center text-xs">
                   <div className="rounded-lg bg-blue-50 border border-blue-200 p-2">

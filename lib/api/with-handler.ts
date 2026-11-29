@@ -2,10 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { ZodSchema } from "zod";
 import { getAuthenticatedUser, CurrentUser } from "@/lib/auth";
 import { checkEntitlement } from "@/lib/entitlements";
+import { logger } from "@/lib/logger";
 import {
   checkRateLimit,
   getClientIp,
   RateLimitType,
+  memoryRateLimit,
+  RATE_LIMIT_CONFIGS,
 } from "./rate-limit";
 import {
   getIdempotencyKey,
@@ -153,6 +156,10 @@ export function withValidation<TBody>(
           path: i.path.join("."),
           message: i.message,
         }));
+        logger.warn("Validation failed for incoming request", {
+          url: req.nextUrl?.pathname || req.url,
+          issues,
+        });
         return NextResponse.json(
           {
             success: false,
@@ -213,8 +220,27 @@ export function withRateLimit<TBody = any>(
         }
       }
 
-      const result = await checkRateLimit(type, identifier);
+      let result: { success: boolean; limit: number; remaining: number; reset: number };
+      try {
+        result = await checkRateLimit(type, identifier);
+      } catch (err: any) {
+        logger.error(
+          "Rate limiter failed at runtime; degrading safely to in-memory rate limiting:",
+          err,
+          { type, identifier }
+        );
+        const cfg = RATE_LIMIT_CONFIGS[type];
+        result = memoryRateLimit(`${type}:${identifier}`, cfg.requests, cfg.windowMs);
+      }
+
       if (!result.success) {
+        logger.warn("Rate limit exceeded", {
+          type,
+          identifier,
+          clientIp,
+          limit: result.limit,
+          reset: result.reset,
+        });
         return NextResponse.json(
           {
             success: false,
@@ -302,7 +328,15 @@ export function compose<TBody = any>(
     const wrapped = wrappers.reduceRight((acc, wrapper) => wrapper(acc), handler);
     return async (req: NextRequest, params?: any) => {
       const ctx: HandlerContext<TBody> = { params };
-      return wrapped(req, ctx);
+      try {
+        return await wrapped(req, ctx);
+      } catch (err: any) {
+        logger.error("Unhandled API error in composed route handler", err, {
+          url: req.nextUrl?.pathname || req.url,
+          method: req.method,
+        });
+        throw err;
+      }
     };
   };
 }

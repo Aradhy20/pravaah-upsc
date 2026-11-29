@@ -114,7 +114,7 @@ export const POST = compose<MentorInput>(
       });
       timetableSlots.push({
         time: "Session 3 (45m)",
-        activity: isHindi ? "दैनिक क्विज़ और SM-2 रिवीज़न कतार" : "Daily Prelims Diagnostic & SM-2 Spaced Revisions",
+        activity: isHindi ? "दैनिक क्विज़ और पुनरावृत्ति कतार" : "Daily Prelims Diagnostic & Spaced Revisions",
         resource: "Pravaah Daily Quiz & Mistake Notebook",
       });
     } else {

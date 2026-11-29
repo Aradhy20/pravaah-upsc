@@ -22,7 +22,7 @@ All metrics, graphs, and indicators displayed in Mission Control are derived str
 Mission Control explicitly answers the five fundamental questions every UPSC aspirant asks daily:
 
 ### 1. What should I study today?
-- **Data Inputs:** `UserProfile.dailyStudyHours`, pending SM-2 revision count, active weak topics, today's diagnostic quiz status.
+- **Data Inputs:** `UserProfile.dailyStudyHours`, pending spaced revision count, active weak topics, today's diagnostic quiz status.
 - **Output:** Structured daily timetable with estimated task durations and interactive checkboxes for completion tracking.
 
 ### 2. Which subjects are my weaknesses?

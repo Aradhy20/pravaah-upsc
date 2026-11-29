@@ -73,8 +73,8 @@ export default function PrelimsReadinessAnalyticsPage() {
             </h1>
             <p className="mt-3 text-slate-300 text-xs sm:text-sm leading-relaxed">
               {language === "hi"
-                ? "सामान्य अध्ययन पेपर-1 सटीकता, सीएसएटी 33% अर्हक मार्जिन, पाठ्यक्रम कवरेज और एसएम-2 दोहराव निरंतरता पर आधारित पारदर्शी सांख्यिकीय सूचकांक। कोई काल्पनिक रैंक भविष्यवाणी या चयन का झूठा दावा नहीं।"
-                : "Transparent analytical telemetry evaluating your General Studies accuracy, CSAT 33% qualifying safety margin, micro-topic syllabus coverage, and SM-2 spaced repetition consistency. Built strictly from authentic student attempt records."}
+                ? "सामान्य अध्ययन पेपर-1 सटीकता, सीएसएटी 33% अर्हक मार्जिन, पाठ्यक्रम कवरेज और अंतरित पुनरावृत्ति (Spaced Repetition) निरंतरता पर आधारित पारदर्शी सांख्यिकीय सूचकांक। कोई काल्पनिक रैंक भविष्यवाणी या चयन का झूठा दावा नहीं।"
+                : "Transparent analytical telemetry evaluating your General Studies accuracy, CSAT 33% qualifying safety margin, micro-topic syllabus coverage, and spaced repetition consistency. Built strictly from authentic student attempt records."}
             </p>
           </div>
         </div>
@@ -87,7 +87,7 @@ export default function PrelimsReadinessAnalyticsPage() {
               Zero Delusion Mathematical Philosophy
             </span>
             <p className="leading-relaxed text-blue-900">
-              Pravaah UPSC strictly rejects spurious "rank predictors" or "guaranteed selection" claims. The Exam Readiness Index is an objective meta-cognitive metric calibrated on: <strong>35% GS1 Accuracy</strong> + <strong>25% CSAT Score Alignment</strong> (normalized to 66 qualifying benchmark) + <strong>20% Syllabus Coverage</strong> + <strong>20% SM-2 Revision Consistency</strong>.
+              Pravaah UPSC strictly rejects spurious "rank predictors" or "guaranteed selection" claims. The Exam Readiness Index is an objective meta-cognitive metric calibrated on: <strong>35% GS1 Accuracy</strong> + <strong>25% CSAT Score Alignment</strong> (normalized to 66 qualifying benchmark) + <strong>20% Syllabus Coverage</strong> + <strong>20% Spaced Repetition Consistency</strong>.
             </p>
           </div>
         </div>
@@ -179,7 +179,7 @@ export default function PrelimsReadinessAnalyticsPage() {
               {/* Revision Consistency */}
               <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
                 <div className="flex items-center justify-between text-xs mb-2">
-                  <span className="font-bold text-slate-700">SM-2 Consistency</span>
+                  <span className="font-bold text-slate-700">Spaced Revision Consistency</span>
                   <span className="font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">20% Weight</span>
                 </div>
                 <div className="text-2xl font-black text-slate-900 mb-1">

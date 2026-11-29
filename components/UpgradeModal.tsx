@@ -210,7 +210,7 @@ export function UpgradeModal({
               </div>
               <div className="flex items-center gap-1.5">
                 <CheckCircle className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                <span>SuperMemo-2 Spaced Mistake Queue</span>
+                <span>Spaced Repetition Mistake Queue</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <CheckCircle className="h-3.5 w-3.5 text-emerald-600 shrink-0" />

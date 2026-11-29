@@ -295,7 +295,7 @@ export default function DashboardPage() {
                   {summary.revisionQueueCount || 6} Items
                 </div>
                 <a href="/revision" className="mt-1 text-[11px] text-[#741A2B] font-bold hover:underline flex items-center gap-0.5">
-                  <span>Review in SM-2 Queue &rarr;</span>
+                  <span>Review in Revision Queue &rarr;</span>
                 </a>
               </div>
             </div>
@@ -412,7 +412,7 @@ export default function DashboardPage() {
                       3
                     </div>
                     <div>
-                      <div className="text-xs font-bold text-[#261B1E]">Review SM-2 Mistake Queue</div>
+                      <div className="text-xs font-bold text-[#261B1E]">Review Spaced Mistake Queue</div>
                       <div className="text-[11px] text-[#786B68]">6 spaced items due from Day 3 & Day 7 intervals</div>
                     </div>
                   </div>

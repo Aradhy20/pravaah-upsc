@@ -87,7 +87,7 @@ export function Footer() {
               </li>
               <li>
                 <Link href="/revision" className="text-[#786B68] hover:text-[#741A2B] transition">
-                  Smart Mistake Queue (SM-2)
+                  Smart Mistake Queue (Spaced Repetition)
                 </Link>
               </li>
               <li>

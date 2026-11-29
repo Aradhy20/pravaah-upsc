@@ -12,7 +12,7 @@ export const hi = {
   "nav.mockTests": "सिम्युलेटेड मॉक टेस्ट",
   "nav.mockTestsSub": "टाइमर व ऋणात्मक अंकन सहित पूर्ण 100 प्रश्न टेस्ट",
   "nav.revision": "स्मार्ट सविराम पुनरावृत्ति (Revision)",
-  "nav.revisionSub": "SM-2 आधारित त्रुटि सुधार कतार",
+  "nav.revisionSub": "अंतरित पुनरावृत्ति त्रुटि सुधार कतार",
   "nav.syllabus": "UPSC पाठ्यक्रम ज्ञान वृक्ष",
   "nav.syllabusSub": "आधिकारिक पाठ्यक्रम बिंदु, सूक्ष्म विषय व संदर्भ पुस्तकें",
   "nav.ncert": "NCERT ज्ञानकोष",

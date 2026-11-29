@@ -5,7 +5,7 @@
 **Pravaah UPSC** is a production-ready, mobile-first intelligence and learning platform for Indian civil services aspirants. Moving beyond simple question banks, Pravaah empowers aspirants to answer three vital questions every day:
 1. **What should I study today?** (Personalized study agenda + official government current affairs highlights).
 2. **What is important for UPSC, and how has it been asked in previous exams?** (Bidirectional linking between current news and 1,085+ verified historical PYQs).
-3. **What should I revise next based on my mistakes and weak areas?** (Spaced-repetition revision queue driven by the SuperMemo-2 algorithm).
+3. **What should I revise next based on my mistakes and weak areas?** (Spaced-repetition revision queue with scheduled intervals).
 
 ---
 
@@ -32,7 +32,7 @@
   - Authentic GS1, GS2, GS3, GS4 Ethics, and Essay questions.
   - Timed practice mode, live word counter, structure audit checklist (Introduction, Multidimensional Body, Facts/Case Studies, Way Forward), and self-evaluation rubric.
 - 🧠 **Spaced-Repetition Revision Hub (`/revision`):**
-  - SuperMemo-2 (SM-2) algorithm automatically schedules review for missed questions across 1, 3, 7, 14, and 30-day intervals.
+  - Spaced repetition automatically schedules review for missed questions across 1, 3, 7, 14, and 30-day intervals.
 - ⚡ **Dual Solving Modes for Prelims (`/pyqs`):**
   - **Learn Mode:** Instant option feedback, option elimination notes, and source references.
   - **Exam Mode:** Full-length timed mock tests with question palette, anti-leak server grading, and topic diagnostics.
@@ -57,10 +57,10 @@ Pravaah is engineered for high-concurrency scaling toward 100,000+ registered us
 ## 🛠️ Technology Stack
 
 - **Framework:** Next.js 14 (App Router), TypeScript, Tailwind CSS, Lucide React Icons
-- **Database & ORM:** Prisma ORM (v5.22) with SQLite (zero-config local replica) and PostgreSQL (production ready)
+- **Database & ORM:** Prisma ORM (v5.22) with PostgreSQL (local Docker & Supabase/Neon production ready with safe migrations)
 - **Data Pipelines:** Python 3 with PyMuPDF, pdfplumber, and custom source-aware crawlers (`scripts/daily_current_affairs_crawler.py`, `scripts/audit_sources.py`)
-- **Testing:** 38 automated tests passing across 8 suites (`node:test`)
-- **Security:** Salted SHA-256 password hashing, strict cross-user relational isolation, anti-leak exam protection, and RBAC
+- **Testing:** 31 automated tests passing across 5 verification suites (`node:test`)
+- **Security:** Argon2id password hashing, database-backed revocable sessions, strict cross-user relational isolation, anti-leak exam protection, Upstash sliding-window rate limiting, and RBAC
 
 ---
 
@@ -104,7 +104,7 @@ npm run dev
 
 ### 5. Run Automated Tests
 ```bash
-# Run all 38 automated tests across 8 suites
+# Run automated verification suites (31 tests across 5 suites)
 npm test
 
 # Run concurrency and throughput load benchmark

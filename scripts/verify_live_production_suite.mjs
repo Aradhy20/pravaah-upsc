@@ -84,7 +84,7 @@ async function runLiveAudit() {
     { path: "/ncert", name: "NCERT Concept Explorer" },
     { path: "/study-planner", name: "Study Planner" },
     { path: "/habits", name: "Habits Tracker" },
-    { path: "/revision", name: "Revision Flashcards (SM-2)" },
+    { path: "/revision", name: "Revision Flashcards (Spaced Repetition)" },
     { path: "/sprint-board", name: "Sprint Board" },
     { path: "/topper-copies", name: "Topper Copies Library" },
     { path: "/video-academy", name: "Video Academy" },

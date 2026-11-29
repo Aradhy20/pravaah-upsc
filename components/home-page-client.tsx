@@ -127,7 +127,7 @@ export default function HomePageClient({ initialStats }: { initialStats: Homepag
     },
     {
       title: "Smart Mistake Revision",
-      desc: "Scientifically proven SM-2 spaced repetition engine. Automatically schedules re-tests based on your recall quality.",
+      desc: "Spaced repetition revision engine. Automatically schedules re-tests based on scheduled recall intervals.",
       icon: <RotateCcw className="h-5 w-5" />,
       href: "/revision",
       badge: "Spaced Retention",
@@ -159,7 +159,7 @@ export default function HomePageClient({ initialStats }: { initialStats: Homepag
     },
     {
       q: "How does the Smart Mistake Revision queue work?",
-      a: "When you answer a question incorrectly during practice or timed mock tests, Pravaah automatically classifies the mistake and enrolls it into the SM-2 spaced repetition queue. You receive scheduled re-tests on Day 1, Day 3, and Day 7 to cement long-term memory.",
+      a: "When you answer a question incorrectly during practice or timed mock tests, Pravaah automatically classifies the mistake and enrolls it into the spaced repetition queue. You receive scheduled re-tests on Day 1, Day 3, and Day 7 to cement long-term memory.",
     },
     {
       q: "Does Pravaah support Hindi medium aspirants?",
@@ -284,7 +284,7 @@ export default function HomePageClient({ initialStats }: { initialStats: Homepag
                 </div>
                 <div className="flex items-center gap-1.5 text-xs text-[#786B68]">
                   <CheckCircle className="h-4 w-4 text-[#1E7E55]" />
-                  <span>Scientific SM-2 Mistake Retention</span>
+                  <span>Spaced Mistake Retention</span>
                 </div>
               </div>
             </div>
@@ -395,7 +395,7 @@ export default function HomePageClient({ initialStats }: { initialStats: Homepag
                 <div className="mt-4 pt-3 border-t border-[#E7DDD4] flex items-center justify-between text-[11px] text-[#786B68]">
                   <span className="flex items-center gap-1">
                     <Activity className="h-3 w-3 text-[#1E7E55]" />
-                    <span>SM-2 Spaced Retention Enabled</span>
+                    <span>Spaced Retention Enabled</span>
                   </span>
                   <a href="/pyqs?paper=GS1" className="font-bold text-[#741A2B] hover:underline flex items-center gap-1">
                     <span>Solve in Learn Mode</span>
@@ -778,7 +778,7 @@ export default function HomePageClient({ initialStats }: { initialStats: Homepag
                 <p className="mt-2 text-xs text-[#786B68]">For consistent practice without daily question limits.</p>
                 <div className="mt-6 pt-4 border-t border-[#E7DDD4] space-y-2.5 text-xs text-[#261B1E]">
                   <div className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-[#1E7E55]" /><span>Unlimited PYQ Practice</span></div>
-                  <div className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-[#1E7E55]" /><span>SM-2 Spaced Mistake Queue</span></div>
+                  <div className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-[#1E7E55]" /><span>Spaced Repetition Mistake Queue</span></div>
                   <div className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-[#1E7E55]" /><span>1 Full-Length Mock Test/mo</span></div>
                   <div className="flex items-center gap-2"><Check className="h-3.5 w-3.5 text-[#1E7E55]" /><span>Detailed Explanations & Notes</span></div>
                 </div>

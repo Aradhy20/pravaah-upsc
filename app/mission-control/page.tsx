@@ -562,7 +562,7 @@ export default function MissionControlPage() {
                 href="/revision"
                 className="text-xs font-bold text-[#741A2B] hover:underline"
               >
-                {language === "hi" ? "गलती नोटबुक और SM-2 रिवीज़न देखें →" : "Open Mistake Intelligence Lab →"}
+                {language === "hi" ? "गलती नोटबुक और पुनरावृत्ति कतार देखें →" : "Open Mistake Intelligence Lab →"}
               </Link>
             </div>
           </div>

@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    name: Lint, Test & Build
+    runs-on: ubuntu-latest
+    env:
+      # Dummy environment variables for CI execution (no real secrets, no database connection)
+      DATABASE_URL: "postgresql://dummy_user:dummy_pass@localhost:5432/pravaah_ci"
+      DIRECT_URL: "postgresql://dummy_user:dummy_pass@localhost:5432/pravaah_ci"
+      AUTH_SECRET: "dummy_auth_secret_minimum_32_characters_for_ci_build"
+      CRON_SECRET: "dummy_cron_secret_minimum_32_characters_for_ci"
+      ADMIN_JWT_SECRET: "dummy_admin_jwt_secret_min_32_characters_ci"
+      NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run automated tests
+        run: npm test
+        env:
+          NODE_ENV: test
+
+      - name: Build Next.js application
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+  integration:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pravaah_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/pravaah_test"
+      DIRECT_URL: "postgresql://postgres:postgres@localhost:5432/pravaah_test"
+      APP_ENV: "test"
+      NODE_ENV: "test"
+      AUTH_SECRET: "dummy_auth_secret_minimum_32_characters_for_ci_build"
+      CRON_SECRET: "dummy_cron_secret_minimum_32_characters_for_ci"
+      ADMIN_JWT_SECRET: "dummy_admin_jwt_secret_min_32_characters_ci"
+      NEXT_PUBLIC_APP_URL: "http://localhost:3000"
+      TEST_BASE_URL: "http://localhost:3000"
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Apply Prisma Migrations
+        run: npx prisma migrate deploy
+
+      - name: Seed Test Database
+        run: npx tsx prisma/seed.test.ts
+
+      - name: Build Next.js Application
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: Start Isolated Test Server
+        run: |
+          node scripts/test-server.mjs &
+          echo "SERVER_PID=$!" >> $GITHUB_ENV
+
+      - name: Wait for Test Server Health
+        run: |
+          for i in {1..60}; do
+            STATUS=$(curl -s http://localhost:3000/api/v1/health || true)
+            if echo "$STATUS" | grep -q '"databaseName":"pravaah_test"'; then
+              echo "✓ Test server is healthy and running against pravaah_test database."
+              exit 0
+            fi
+            echo "Waiting for test server... ($i/60)"
+            sleep 1
+          done
+          echo "❌ Test server failed to become healthy."
+          exit 1
+
+      - name: Run Integration Tests
+        run: npm run test:integration
+

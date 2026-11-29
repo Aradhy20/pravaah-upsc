@@ -8,13 +8,13 @@ export type RateLimitType =
   | "payments_create_order"
   | "contact";
 
-interface RateLimitConfig {
+export interface RateLimitConfig {
   requests: number;
   windowMs: number;
   upstashWindow: `${number} ${"s" | "m" | "h" | "d"}`;
 }
 
-const RATE_LIMIT_CONFIGS: Record<RateLimitType, RateLimitConfig> = {
+export const RATE_LIMIT_CONFIGS: Record<RateLimitType, RateLimitConfig> = {
   login: {
     requests: 5,
     windowMs: 60 * 1000,
@@ -49,7 +49,7 @@ interface MemoryRecord {
 
 const memoryStore = new Map<string, MemoryRecord>();
 
-function memoryRateLimit(
+export function memoryRateLimit(
   key: string,
   maxRequests: number,
   windowMs: number
@@ -81,10 +81,56 @@ function memoryRateLimit(
   };
 }
 
+function getDatabaseName(): string {
+  const dbUrl = process.env.DATABASE_URL || "";
+  if (!dbUrl) return "";
+  try {
+    const u = new URL(dbUrl);
+    return u.pathname.replace(/^\//, "").toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Validates whether the current runtime is a strictly isolated test environment.
+ * Requires ALL of:
+ * 1. APP_ENV === "test"
+ * 2. VERCEL_ENV !== "production"
+ * 3. DATABASE_URL points to a database containing "test" or "ci"
+ */
+export function isSafeTestEnvironment(): boolean {
+  const isAppTest = process.env.APP_ENV === "test";
+  const isNotVercelProd = process.env.VERCEL_ENV !== "production";
+  const dbName = getDatabaseName();
+  const isTestDb = dbName.includes("test") || dbName.includes("ci");
+  return isAppTest && isNotVercelProd && isTestDb;
+}
+
+/**
+ * Returns rate limiter status for health telemetry.
+ */
+export function getRateLimiterStatus(): "healthy" | "not_configured" {
+  const hasConfig = Boolean(
+    process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+  );
+  if (hasConfig) return "healthy";
+  if (isSafeTestEnvironment()) return "healthy";
+  const isProduction =
+    process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
+  if (isProduction) return "not_configured";
+  return "healthy";
+}
+
 let redisInstance: Redis | null = null;
 const upstashLimiters = new Map<RateLimitType, Ratelimit>();
 
 function getRedisClient(): Redis | null {
+  // In verified safe test environment, bypass Redis requirements and use in-memory
+  if (isSafeTestEnvironment()) {
+    return null;
+  }
+
   const isProduction =
     process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
   const url = process.env.UPSTASH_REDIS_REST_URL;
@@ -143,19 +189,42 @@ export async function checkRateLimit(
   identifier: string
 ): Promise<{ success: boolean; limit: number; remaining: number; reset: number }> {
   const config = RATE_LIMIT_CONFIGS[type];
+
+  // 1. Safe test environment: directly use in-memory limiter
+  if (isSafeTestEnvironment()) {
+    return memoryRateLimit(
+      `${type}:${identifier}`,
+      config.requests,
+      config.windowMs
+    );
+  }
+
+  // 2. Production or development: use Upstash Redis if configured
   const upstash = getUpstashLimiter(type);
 
   if (upstash) {
-    const result = await upstash.limit(identifier);
-    return {
-      success: result.success,
-      limit: result.limit,
-      remaining: result.remaining,
-      reset: Math.ceil((result.reset - Date.now()) / 1000),
-    };
+    try {
+      const result = await upstash.limit(identifier);
+      return {
+        success: result.success,
+        limit: result.limit,
+        remaining: result.remaining,
+        reset: Math.ceil((result.reset - Date.now()) / 1000),
+      };
+    } catch (err: any) {
+      console.error(
+        `[RateLimit] Upstash unreachable, degrading safely to in-memory limiter:`,
+        err?.message || err
+      );
+      return memoryRateLimit(
+        `${type}:${identifier}`,
+        config.requests,
+        config.windowMs
+      );
+    }
   }
 
-  // Development / test in-memory fallback
+  // Development in-memory fallback
   return memoryRateLimit(
     `${type}:${identifier}`,
     config.requests,

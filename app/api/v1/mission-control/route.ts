@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
               revisionConsistencyPct: 0,
             },
             methodology:
-              "Calculated transparently as: 35% GS1 Accuracy + 25% CSAT Benchmark + 20% Syllabus Coverage + 20% SM-2 Revision Consistency. Requires at least 20 question attempts to generate a reliable index.",
+              "Calculated transparently as: 35% GS1 Accuracy + 25% CSAT Benchmark + 20% Syllabus Coverage + 20% Spaced Revision Consistency. Requires at least 20 question attempts to generate a reliable index.",
           },
           todayPlan: {
             date: new Date().toISOString().split("T")[0],
@@ -77,7 +77,7 @@ export async function GET(request: NextRequest) {
             whatAmIWeakAt:
               "No attempt data recorded yet. Complete at least one diagnostic quiz or mock session to identify topic-level weaknesses.",
             whatShouldIRevise:
-              "Your SuperMemo-2 revision queue is clear. Attempt questions in Learn Mode to flag mistakes for spaced repetition.",
+              "Your spaced revision queue is clear. Attempt questions in Learn Mode to flag mistakes for spaced repetition.",
             amIImproving:
               "Telemetry will track your week-over-week accuracy delta and average response time once practice sessions begin.",
             amIExamReady:
@@ -172,7 +172,7 @@ export async function GET(request: NextRequest) {
       include: { question: { include: { paper: true, explanation: true } } },
     });
 
-    // 5. Fetch SM-2 Review Schedules
+    // 5. Fetch Spaced Review Schedules
     const reviewSchedules = await prisma.reviewSchedule.findMany({
       where: { userId: user.id },
       include: { question: { include: { paper: true } } },
@@ -300,7 +300,7 @@ export async function GET(request: NextRequest) {
       (((masteredCount + inProgressCount * 0.5) / totalSyllabusNodes) * 100).toFixed(1)
     );
 
-    // --- REVISION CONSISTENCY (SM-2) ---
+    // --- REVISION CONSISTENCY (SPACED REPETITION) ---
     const now = new Date();
     const dueReviews = reviewSchedules.filter((r) => new Date(r.nextReviewDate) <= now);
     const completedReviews = reviewSchedules.filter((r) => r.repetitionCount > 0).length;
@@ -392,7 +392,7 @@ export async function GET(request: NextRequest) {
           : "No specific weak clusters detected yet. Maintain balanced practice across all 6 General Studies pillars.",
       whatShouldIRevise:
         dueReviews.length > 0 || mistakeRecords.length > 0
-          ? `You have ${dueReviews.length} SM-2 reviews scheduled and ${mistakeRecords.length} unclassified mistake records pending.`
+          ? `You have ${dueReviews.length} spaced reviews scheduled and ${mistakeRecords.length} unclassified mistake records pending.`
           : "All scheduled revisions are up to date! Great consistency.",
       amIImproving:
         totalAttempts >= 10
@@ -439,7 +439,7 @@ export async function GET(request: NextRequest) {
             revisionConsistencyPct,
           },
           methodology:
-            "Calculated transparently as: 35% GS1 Accuracy + 25% CSAT Score Alignment (normalized to 66 qualifying benchmark) + 20% Syllabus Coverage + 20% SM-2 Revision Consistency. No rank predictions.",
+            "Calculated transparently as: 35% GS1 Accuracy + 25% CSAT Score Alignment (normalized to 66 qualifying benchmark) + 20% Syllabus Coverage + 20% Spaced Revision Consistency. No rank predictions.",
         },
         todayPlan: {
           date: todayStr,

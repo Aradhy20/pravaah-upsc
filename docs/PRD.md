@@ -103,7 +103,7 @@ UPSC aspirants face four critical friction points when preparing with PYQs:
 
 ### 5.2 Should Have (P1 - Post-MVP Release)
 - Custom test builder (`/practice/custom`) allowing aspirants to select specific combinations (e.g., "50 questions from Modern History between 2018 and 2024").
-- Spaced repetition scheduling algorithm (SM-2 based mistake review queue).
+- Spaced repetition scheduling algorithm (spaced mistake review queue).
 - PDF export for curated practice worksheets.
 - Offline attempt caching with Web Storage sync upon reconnect.
 
