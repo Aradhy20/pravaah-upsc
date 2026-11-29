@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { ensureDatabaseTables } from "@/lib/db-sync";
 import { checkAdminAccess } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -12,9 +11,6 @@ export async function GET(request: NextRequest) {
     if (!auth.authorized) {
       return auth.response;
     }
-
-    // Ensure all tables are synchronized before auditing
-    await ensureDatabaseTables().catch(() => {});
 
     const { searchParams } = new URL(request.url);
     const filterExam = searchParams.get("exam");

@@ -1,61 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { hashPassword, COOKIE_USER_ID, signSessionToken } from "@/lib/auth";
-import { ensureUserProfileSchema } from "@/lib/db-sync";
+import { hashPassword, COOKIE_USER_ID, createSession } from "@/lib/auth";
 import { cookies } from "next/headers";
+import { compose, withValidation, withRateLimit } from "@/lib/api/with-handler";
 
 export const dynamic = "force-dynamic";
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const registerSchema = z.object({
+  fullName: z.string().trim().min(1, "Please enter your full name."),
+  email: z.string().trim().email("Please provide a valid email address."),
+  password: z.string().min(6, "Password must be at least 6 characters long."),
+  targetYear: z.union([z.number(), z.string()]).optional().default(2027),
+  optionalSubject: z.string().optional().default("General"),
+  preferredLanguage: z.string().optional().default("en"),
+});
 
-export async function POST(request: NextRequest) {
+type RegisterInput = z.infer<typeof registerSchema>;
+
+export const POST = compose<RegisterInput>(
+  withValidation(registerSchema),
+  withRateLimit("register")
+)(async (_request: NextRequest, { body }) => {
   try {
-    const body = await request.json().catch(() => ({}));
-    const { email, password, fullName, targetYear = 2027, optionalSubject = "General" } = body;
-
-    // 1. Validate required fields
-    if (!fullName || typeof fullName !== "string" || !fullName.trim()) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: { code: "INVALID_NAME", message: "Please enter your full name." },
-        },
-        { status: 400 }
-      );
-    }
-
-    if (!email || typeof email !== "string" || !email.trim()) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: { code: "INVALID_EMAIL", message: "Please provide an email address." },
-        },
-        { status: 400 }
-      );
-    }
-
+    const { email, password, fullName, targetYear, optionalSubject, preferredLanguage } = body!;
     const cleanEmail = email.toLowerCase().trim();
-    if (!EMAIL_REGEX.test(cleanEmail)) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: { code: "INVALID_EMAIL_FORMAT", message: "Please provide a valid email address (e.g. name@example.com)." },
-        },
-        { status: 400 }
-      );
-    }
 
-    if (!password || typeof password !== "string" || password.length < 6) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: { code: "WEAK_PASSWORD", message: "Password must be at least 6 characters long." },
-        },
-        { status: 400 }
-      );
-    }
-
-    // 2. Check for duplicate account
+    // Check for duplicate account
     const existingUser = await prisma.user.findUnique({
       where: { email: cleanEmail },
       select: { id: true },
@@ -74,97 +45,80 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 3. Ensure UserProfile columns and foundational schema exist
-    await ensureUserProfileSchema().catch(() => {});
-
-    // 4. Parse profile parameters safely
-    const parsedYear = parseInt(String(targetYear), 10) || 2027;
+    const parsedYear = typeof targetYear === "number" ? targetYear : parseInt(String(targetYear), 10) || 2027;
     const cleanOptional = typeof optionalSubject === "string" && optionalSubject.trim() ? optionalSubject.trim() : "General";
 
-    // 5. Execute User, Profile and Default Subscription Creation within Atomic Transaction
-    const executeRegistrationTx = async () => {
-      return await prisma.$transaction(async (tx) => {
-        // A. Ensure Role
-        let role = await tx.role.findUnique({
-          where: { name: "ASPIRANT" },
-        });
-
-        if (!role) {
-          role = await tx.role.create({
-            data: { name: "ASPIRANT", description: "Standard Civil Services Aspirant" },
-          });
-        }
-
-        // B. Create User & Profile
-        const user = await tx.user.create({
-          data: {
-            email: cleanEmail,
-            fullName: fullName.trim(),
-            passwordHash: hashPassword(password),
-            roleId: role.id,
-            profile: {
-              create: {
-                targetYear: parsedYear,
-                targetExam: "UPSC_CSE",
-                optionalSubject: cleanOptional,
-                dailyGoalMinutes: 60,
-                dailyStudyHours: 4.0,
-                preferredLanguage: "en",
-                preparationStage: "BEGINNER",
-                readinessIndex: 0.0,
-              },
-            },
-          },
-          include: {
-            role: true,
-            profile: true,
-          },
-        });
-
-        // C. Assign Default Free Subscription (Tier 0)
-        const freePlan = await tx.plan.findFirst({
-          where: { code: { in: ["FREE", "ASPIRANT_FOUNDATION"] } },
-        });
-
-        if (freePlan) {
-          const tenYearsLater = new Date();
-          tenYearsLater.setFullYear(tenYearsLater.getFullYear() + 10);
-
-          await tx.subscription.create({
-            data: {
-              userId: user.id,
-              planId: freePlan.id,
-              status: "ACTIVE",
-              billingInterval: "ANNUAL",
-              currentPeriodStart: new Date(),
-              currentPeriodEnd: tenYearsLater,
-              cancelAtPeriodEnd: false,
-            },
-          });
-        }
-
-        return user;
+    // Atomic transaction for User, Profile, Role, and Subscription
+    const user = await prisma.$transaction(async (tx) => {
+      let role = await tx.role.findUnique({
+        where: { name: "ASPIRANT" },
       });
-    };
 
-    let user;
-    try {
-      user = await executeRegistrationTx();
-    } catch (txErr: any) {
-      console.warn("Registration transaction initial attempt failed, re-verifying schema:", txErr.message);
-      // If column mismatch occurred, re-run schema alteration and retry once
-      await ensureUserProfileSchema();
-      user = await executeRegistrationTx();
-    }
+      if (!role) {
+        role = await tx.role.create({
+          data: { name: "ASPIRANT", description: "Standard Civil Services Aspirant" },
+        });
+      }
 
-    // 6. Set cryptographically signed authentication session cookie
+      const hashedPassword = await hashPassword(password);
+      const newUser = await tx.user.create({
+        data: {
+          email: cleanEmail,
+          fullName: fullName.trim(),
+          passwordHash: hashedPassword,
+          roleId: role.id,
+          profile: {
+            create: {
+              targetYear: parsedYear,
+              targetExam: "UPSC_CSE",
+              optionalSubject: cleanOptional,
+              dailyGoalMinutes: 60,
+              dailyStudyHours: 4.0,
+              preferredLanguage: preferredLanguage || "en",
+              preparationStage: "BEGINNER",
+              readinessIndex: 0.0,
+            },
+          },
+        },
+        include: {
+          role: true,
+          profile: true,
+        },
+      });
+
+      const freePlan = await tx.plan.findFirst({
+        where: { code: { in: ["FREE", "ASPIRANT_FOUNDATION"] } },
+      });
+
+      if (freePlan) {
+        const tenYearsLater = new Date();
+        tenYearsLater.setFullYear(tenYearsLater.getFullYear() + 10);
+
+        await tx.subscription.create({
+          data: {
+            userId: newUser.id,
+            planId: freePlan.id,
+            status: "ACTIVE",
+            billingInterval: "ANNUAL",
+            currentPeriodStart: new Date(),
+            currentPeriodEnd: tenYearsLater,
+            cancelAtPeriodEnd: false,
+          },
+        });
+      }
+
+      return newUser;
+    });
+
+    // Create revocable database session and set cookie
+    const sessionId = await createSession(user.id);
     const cookieStore = cookies();
-    cookieStore.set(COOKIE_USER_ID, signSessionToken(user.id), {
+    cookieStore.set(COOKIE_USER_ID, sessionId, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 24 * 30, // 30 days
-      sameSite: "lax",
     });
 
     return NextResponse.json(
@@ -181,7 +135,6 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error: any) {
-    // Technical error logging (sanitized, zero passwords/secrets logged)
     console.error("POST /api/v1/auth/register unexpected failure:", {
       message: error?.message,
       code: error?.code,
@@ -198,4 +151,4 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

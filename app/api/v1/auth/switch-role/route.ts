@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { cookies } from "next/headers";
-import { signSessionToken, COOKIE_USER_ID, getAuthenticatedUser } from "@/lib/auth";
+import {
+  createSession,
+  invalidateAllUserSessions,
+  COOKIE_USER_ID,
+  getAuthenticatedUser,
+} from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -34,10 +39,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Invalidate prior sessions and establish a fresh revocable session
+    await invalidateAllUserSessions(user.id);
+    const sessionId = await createSession(user.id);
+
     const cookieStore = cookies();
-    cookieStore.set(COOKIE_USER_ID, signSessionToken(user.id), {
+    cookieStore.set(COOKIE_USER_ID, sessionId, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 24 * 30, // 30 days
     });

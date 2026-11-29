@@ -1,6 +1,7 @@
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 generator client {
@@ -454,6 +455,7 @@ model ReviewSchedule {
   repetitionCount Int      @default(0)
   intervalDays    Int      @default(1)
   easeFactor      Float    @default(2.5)
+  lastQuality     Int?     @default(3)
   nextReviewDate  DateTime
   isResolved      Boolean  @default(false)
   createdAt       DateTime @default(now())

@@ -1,39 +1,40 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getCronSecret } from "@/lib/auth";
+import { getKolkataDate, dateSeededShuffle } from "@/lib/daily-quiz";
 
 export const dynamic = "force-dynamic";
 
-const CRON_SECRET = process.env.CRON_SECRET || (process.env.NODE_ENV !== "production" ? "pravaah_cron_secret_2026" : undefined);
-
-export async function POST(request: NextRequest) {
+async function handleCron(request: NextRequest) {
   try {
+    const expectedSecret = getCronSecret();
+
+    // Accept cron secret ONLY via Authorization: Bearer header
     const authHeader = request.headers.get("authorization");
-    const { searchParams } = new URL(request.url);
-    const querySecret = searchParams.get("secret");
-
-    const providedSecret = authHeader?.startsWith("Bearer ")
-      ? authHeader.slice(7).trim()
-      : querySecret;
-
-    if (!providedSecret || providedSecret !== CRON_SECRET) {
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return NextResponse.json(
-        { success: false, error: "Unauthorized cron access" },
+        { success: false, error: "Unauthorized: Missing Authorization Bearer token." },
         { status: 401 }
       );
     }
 
-    const todayStart = new Date();
-    todayStart.setUTCHours(0, 0, 0, 0);
+    const providedSecret = authHeader.slice(7).trim();
+    if (!providedSecret || providedSecret !== expectedSecret) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized: Invalid cron credentials." },
+        { status: 401 }
+      );
+    }
 
-    const todayEnd = new Date();
-    todayEnd.setUTCHours(23, 59, 59, 999);
+    // 1. Calculate today in Asia/Kolkata
+    const { dateString, startOfDay, endOfDay } = getKolkataDate();
 
-    // 1. Check if Daily Quiz for today exists
+    // 2. Check if Daily Quiz for today (in IST) already exists (Idempotent)
     let dailyQuiz = await prisma.dailyQuiz.findFirst({
       where: {
         quizDate: {
-          gte: todayStart,
-          lte: todayEnd,
+          gte: startOfDay,
+          lte: endOfDay,
         },
       },
       include: { questions: true },
@@ -42,23 +43,47 @@ export async function POST(request: NextRequest) {
     let quizCreated = false;
 
     if (!dailyQuiz) {
-      // Create today's Daily Quiz
-      const randomQuestions = await prisma.question.findMany({
+      // 3. Exclude questions used in any DailyQuiz within the last 60 days
+      const sixtyDaysAgo = new Date(startOfDay.getTime() - 60 * 24 * 60 * 60 * 1000);
+      const recentQuizzes = await prisma.dailyQuiz.findMany({
+        where: {
+          quizDate: { gte: sixtyDaysAgo },
+        },
+        include: { questions: { select: { questionText: true } } },
+      });
+
+      const recentlyUsedTexts = new Set(
+        recentQuizzes.flatMap((q) => q.questions.map((item) => item.questionText))
+      );
+
+      // Fetch all PUBLISHED questions
+      const allPublished = await prisma.question.findMany({
         where: { status: "PUBLISHED" },
         include: {
           options: true,
           explanation: true,
           paper: true,
         },
-        take: 15,
-        orderBy: { createdAt: "desc" },
       });
 
-      // Select 5 questions
-      const selected = randomQuestions.slice(0, 5);
+      // Filter out recently used questions
+      let candidatePool = allPublished.filter((q) => !recentlyUsedTexts.has(q.questionText));
+
+      // If pool has fewer than 5 questions, fall back to all published questions to ensure quiz creation
+      if (candidatePool.length < 5) {
+        candidatePool = allPublished;
+      }
+
+      // Stably sort candidate pool before date-seeded shuffling
+      candidatePool.sort((a, b) => a.id.localeCompare(b.id));
+
+      // Date-seeded deterministic shuffle
+      const shuffled = dateSeededShuffle(candidatePool, dateString);
+      const selected = shuffled.slice(0, 5);
 
       if (selected.length >= 3) {
-        const formattedDate = todayStart.toLocaleDateString("en-IN", {
+        const formattedDate = startOfDay.toLocaleDateString("en-IN", {
+          timeZone: "Asia/Kolkata",
           day: "numeric",
           month: "short",
           year: "numeric",
@@ -66,7 +91,7 @@ export async function POST(request: NextRequest) {
 
         dailyQuiz = await prisma.dailyQuiz.create({
           data: {
-            quizDate: todayStart,
+            quizDate: startOfDay,
             title: `Daily Prelims Diagnostic (${formattedDate})`,
             description: "5 curated high-yield questions covering core constitutional, economic, and environmental concepts.",
             totalQuestions: selected.length,
@@ -98,7 +123,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 2. Housekeeping: expire abandoned test sessions older than 48 hours
+    // 4. Housekeeping: expire abandoned test sessions older than 48 hours
     const staleCutoff = new Date(Date.now() - 48 * 60 * 60 * 1000);
     const staleSessions = await prisma.testSession.updateMany({
       where: {
@@ -110,7 +135,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // 3. Platform Telemetry Metrics
+    // 5. Platform Telemetry Metrics
     const [publishedCount, activeSubs, storiesCount] = await Promise.all([
       prisma.question.count({ where: { status: "PUBLISHED" } }),
       prisma.subscription.count({ where: { status: "ACTIVE" } }),
@@ -121,6 +146,7 @@ export async function POST(request: NextRequest) {
       success: true,
       timestamp: new Date().toISOString(),
       cronExecution: {
+        dateIST: dateString,
         dailyQuizReady: !!dailyQuiz,
         dailyQuizId: dailyQuiz?.id,
         quizNewlyCreated: quizCreated,
@@ -140,3 +166,6 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+export const GET = handleCron;
+export const POST = handleCron;

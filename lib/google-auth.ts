@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { prisma } from "./prisma";
-import { hashPassword } from "./auth";
+import { hashPassword, getAuthSecret } from "./auth";
 
 export interface GoogleUserProfile {
   email: string;
@@ -8,8 +8,6 @@ export interface GoogleUserProfile {
   googleId: string;
   avatarUrl?: string | null;
 }
-
-const AUTH_SECRET = process.env.AUTH_SECRET || "pravaah_auth_secret_token_2026_super_secure_key";
 
 export function getGoogleOAuthConfig(reqOrigin?: string) {
   const clientId = process.env.GOOGLE_CLIENT_ID || "";
@@ -39,7 +37,7 @@ export function createGoogleOAuthState(returnTo = "/dashboard"): string {
   const payload = JSON.stringify({ nonce, timestamp, returnTo });
   const b64Payload = Buffer.from(payload).toString("base64url");
   const signature = crypto
-    .createHmac("sha256", AUTH_SECRET)
+    .createHmac("sha256", getAuthSecret())
     .update(b64Payload)
     .digest("hex");
   return `${b64Payload}.${signature}`;
@@ -57,7 +55,7 @@ export function verifyGoogleOAuthState(
 
   const [b64Payload, signature] = state.split(".");
   const expectedSignature = crypto
-    .createHmac("sha256", AUTH_SECRET)
+    .createHmac("sha256", getAuthSecret())
     .update(b64Payload)
     .digest("hex");
 
@@ -190,16 +188,11 @@ export async function verifyGoogleIdToken(idToken: string): Promise<GoogleUserPr
   };
 }
 
-import { ensureUserProfileSchema } from "@/lib/db-sync";
-
 /**
  * Find existing user or provision a new Aspirant account for Google Sign-In
  */
 export async function findOrCreateGoogleUser(profile: GoogleUserProfile) {
   const normalizedEmail = profile.email.toLowerCase().trim();
-
-  // Ensure UserProfile columns and foundational schema exist
-  await ensureUserProfileSchema().catch(() => {});
 
   // 1. Try finding by unique Google ID or verified email
   let user = await prisma.user.findFirst({
@@ -254,12 +247,13 @@ export async function findOrCreateGoogleUser(profile: GoogleUserProfile) {
 
       // Generate an unguessable cryptographic password hash for the Google user
       const randomPassword = crypto.randomBytes(32).toString("hex");
+      const hashedPassword = await hashPassword(randomPassword);
 
       const newUser = await tx.user.create({
         data: {
           email: normalizedEmail,
           fullName: profile.fullName || normalizedEmail.split("@")[0],
-          passwordHash: hashPassword(randomPassword),
+          passwordHash: hashedPassword,
           googleId: profile.googleId,
           avatarUrl: profile.avatarUrl || null,
           roleId: role.id,
@@ -308,14 +302,7 @@ export async function findOrCreateGoogleUser(profile: GoogleUserProfile) {
     });
   };
 
-  let newUser;
-  try {
-    newUser = await executeGoogleProvisioningTx();
-  } catch (err: any) {
-    console.warn("Google provisioning initial attempt notice, re-verifying schema:", err.message);
-    await ensureUserProfileSchema();
-    newUser = await executeGoogleProvisioningTx();
-  }
+  const newUser = await executeGoogleProvisioningTx();
 
   return { user: newUser, isNew: true };
 }

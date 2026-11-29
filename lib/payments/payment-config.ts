@@ -26,8 +26,40 @@ export function isPaymentSystemEnabled(): boolean {
   if (process.env.ENABLE_PAYMENTS !== "true") {
     return false;
   }
+  validatePaymentSecrets();
   const cashfree = getCashfreeConfig();
   return cashfree.isConfigured;
+}
+
+/**
+ * Validates presence of payment secrets in production environments.
+ * If ENABLE_PAYMENTS === "true" in production, fails at runtime if credentials are missing.
+ */
+export function validatePaymentSecrets(): void {
+  const isProduction =
+    process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production";
+
+  if (isProduction && process.env.ENABLE_PAYMENTS === "true") {
+    const clientId = process.env.CASHFREE_CLIENT_ID;
+    const clientSecret = process.env.CASHFREE_CLIENT_SECRET;
+    const webhookSecret = process.env.CASHFREE_WEBHOOK_SECRET;
+
+    if (!clientId || clientId.trim().length === 0) {
+      throw new Error(
+        "FATAL SECURITY CONFIGURATION: CASHFREE_CLIENT_ID must be set in production when payments are enabled."
+      );
+    }
+    if (!clientSecret || clientSecret.trim().length === 0) {
+      throw new Error(
+        "FATAL SECURITY CONFIGURATION: CASHFREE_CLIENT_SECRET must be set in production when payments are enabled."
+      );
+    }
+    if (!webhookSecret || webhookSecret.trim().length === 0) {
+      throw new Error(
+        "FATAL SECURITY CONFIGURATION: CASHFREE_WEBHOOK_SECRET must be set in production when payments are enabled."
+      );
+    }
+  }
 }
 
 /**
@@ -35,6 +67,8 @@ export function isPaymentSystemEnabled(): boolean {
  * Validates presence of server-side credentials and returns environment-specific endpoints.
  */
 export function getCashfreeConfig(): CashfreeConfig {
+  validatePaymentSecrets();
+
   const clientId = process.env.CASHFREE_CLIENT_ID || "";
   const clientSecret = process.env.CASHFREE_CLIENT_SECRET || "";
   const envRaw = (
@@ -52,7 +86,9 @@ export function getCashfreeConfig(): CashfreeConfig {
   }
 
   const apiVersion = process.env.CASHFREE_API_VERSION || "2023-08-01";
-  const webhookSecret = process.env.CASHFREE_WEBHOOK_SECRET || clientSecret;
+  const webhookSecret =
+    process.env.CASHFREE_WEBHOOK_SECRET ||
+    (process.env.NODE_ENV === "development" ? clientSecret : "");
   const appUrl =
     process.env.NEXT_PUBLIC_APP_URL ||
     (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "https://pravaah-upsc.vercel.app");

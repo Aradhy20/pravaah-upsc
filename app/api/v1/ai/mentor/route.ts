@@ -1,77 +1,82 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getAuthenticatedUser } from "@/lib/auth";
 import { RAGEngine } from "@/lib/services/rag-engine";
 import { checkAiCreditAllowance, deductAiCredit } from "@/lib/entitlements";
+import {
+  compose,
+  withAuth,
+  withRateLimit,
+  withEntitlement,
+  withValidation,
+} from "@/lib/api/with-handler";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(request: NextRequest) {
+const mentorSchema = z.object({
+  query: z.string().trim().min(1, "A valid preparation query is required."),
+  availableHours: z.number().positive().max(24).optional(),
+  focusSubject: z.string().optional(),
+  language: z.enum(["en", "hi"]).optional().default("en"),
+});
+
+type MentorInput = z.infer<typeof mentorSchema>;
+
+export const POST = compose<MentorInput>(
+  withAuth,
+  withRateLimit("ai"),
+  withEntitlement("AI_MENTOR"),
+  withValidation(mentorSchema)
+)(async (_request: NextRequest, { user, body }) => {
   try {
-    const user = await getAuthenticatedUser(request);
-    const body = await request.json().catch(() => ({}));
-    const { query, availableHours, focusSubject, language = "en" } = body;
+    const { query, availableHours, language = "en" } = body!;
 
-    if (!query || typeof query !== "string" || !query.trim()) {
+    // Check AI Mentor credit allowance
+    const creditCheck = await checkAiCreditAllowance(user!.id, "AI_MENTOR");
+    if (!creditCheck.allowed) {
       return NextResponse.json(
-        { success: false, error: "A valid preparation query is required." },
-        { status: 400 }
-      );
-    }
-
-    // 1. Fetch user profile and historical attempts if authenticated
-    let profile: any = null;
-    let weakTopicsList: string[] = [];
-    let recentAccuracy = 0;
-
-    if (user) {
-      // Check AI Mentor credit allowance
-      const creditCheck = await checkAiCreditAllowance(user.id, "AI_MENTOR");
-      if (!creditCheck.allowed) {
-        return NextResponse.json(
-          {
-            success: false,
-            error: "AI_LIMIT_REACHED",
+        {
+          success: false,
+          error: {
+            code: "AI_LIMIT_REACHED",
             message:
               "You have reached your included Pravaah AI Personal Mentor allowance for this billing period. Upgrade to Aspirant Pro (100 messages/mo) or Aspirant Elite (300 messages/mo).",
             usage: creditCheck,
           },
-          { status: 403 }
-        );
-      }
-      await deductAiCredit(user.id, "AI_MENTOR");
+        },
+        { status: 403 }
+      );
+    }
+    await deductAiCredit(user!.id, "AI_MENTOR");
 
-      profile = await prisma.userProfile.findUnique({ where: { userId: user.id } });
-      const attempts = await prisma.userAttempt.findMany({
-        where: { userId: user.id },
-        include: {
-          question: {
-            include: {
-              topics: { include: { topic: { include: { subject: true } } } },
-            },
+    const profile = await prisma.userProfile.findUnique({ where: { userId: user!.id } });
+    const attempts = await prisma.userAttempt.findMany({
+      where: { userId: user!.id },
+      include: {
+        question: {
+          include: {
+            topics: { include: { topic: { include: { subject: true } } } },
           },
         },
-      });
+      },
+    });
 
-      if (attempts.length > 0) {
-        const correct = attempts.filter((a) => a.isCorrect).length;
-        recentAccuracy = Number(((correct / attempts.length) * 100).toFixed(1));
-
-        // Group by topic to find actual weak topics (<60% accuracy)
-        const tMap: Record<string, { total: number; correct: number }> = {};
-        for (const a of attempts) {
-          const tName = a.question.topics[0]?.topic?.name || "General";
-          if (!tMap[tName]) tMap[tName] = { total: 0, correct: 0 };
-          tMap[tName].total++;
-          if (a.isCorrect) tMap[tName].correct++;
-        }
-        weakTopicsList = Object.entries(tMap)
-          .filter(([_, v]) => v.total >= 1 && (v.correct / v.total) < 0.6)
-          .map(([k]) => k);
+    let weakTopicsList: string[] = [];
+    if (attempts.length > 0) {
+      const correct = attempts.filter((a) => a.isCorrect).length;
+      const tMap: Record<string, { total: number; correct: number }> = {};
+      for (const a of attempts) {
+        const tName = a.question.topics[0]?.topic?.name || "General";
+        if (!tMap[tName]) tMap[tName] = { total: 0, correct: 0 };
+        tMap[tName].total++;
+        if (a.isCorrect) tMap[tName].correct++;
       }
+      weakTopicsList = Object.entries(tMap)
+        .filter(([_, v]) => v.total >= 1 && (v.correct / v.total) < 0.6)
+        .map(([k]) => k);
     }
 
-    // 2. Query RAG Engine for grounded database knowledge (PYQs, NCERTs, Syllabus)
+    // Query RAG Engine for grounded database knowledge
     const ragResult = await RAGEngine.query({
       query,
       examFamily: "CSE",
@@ -81,7 +86,7 @@ export async function POST(request: NextRequest) {
     const isHindi = language === "hi" || profile?.preferredLanguage === "hi";
     const hours = availableHours || profile?.dailyStudyHours || 4.0;
 
-    // 3. Synthesize personalized study guidance based on real student metrics
+    // Synthesize personalized study guidance based on real student metrics
     let mentorAnalysis = "";
     const timetableSlots: Array<{ time: string; activity: string; resource: string }> = [];
 
@@ -185,35 +190,15 @@ export async function POST(request: NextRequest) {
     });
   } catch (error: any) {
     console.error("AI Personal Mentor error:", error);
-    // Reliable fallback response when external or RAG components encounter exceptions
-    return NextResponse.json({
-      success: true,
-      data: {
-        query: "Personalized Daily Study Plan",
-        language: "en",
-        allocatedHours: 4.0,
-        mentorAnalysis:
-          "Standard UPSC 4-hour preparation split: 2h GS Paper 1 core conceptual reading, 1h CSAT quantitative and comprehension practice, and 1h past paper problem solving with mistake logging.",
-        timetable: [
-          { time: "00:00 - 02:00", activity: "GS Paper 1: Constitutional & Economic Foundations", resource: "NCERT Class 11 & Standard Texts" },
-          { time: "02:00 - 03:00", activity: "CSAT Paper 2: Number System & Reading Comprehension", resource: "CSAT Coach Timed Practice" },
-          { time: "03:00 - 04:00", activity: "PYQ Drill & Mistake Review Notebook", resource: "Pravaah Verified 121 Question Bank" },
-        ],
-        groundedResources: {
-          relevantPYQs: [],
-          ncertReferences: [
-            { classNum: 11, subject: "Polity", bookTitle: "Indian Constitution at Work", chapterNumber: 1, chapterTitle: "Constitution: Why and How?", officialUrl: "https://ncert.nic.in" },
-          ],
-          standardBookReferences: [
-            { book: "Indian Polity", author: "M. Laxmikanth", edition: "7th Edition" },
-          ],
-          syllabusNodes: [],
-          citations: [],
+    return NextResponse.json(
+      {
+        success: false,
+        error: {
+          code: "MENTOR_GENERATION_FAILED",
+          message: error.message || "Failed to generate AI mentor guidance",
         },
-        weakTopicInterventions: [],
-        isAIGenerated: false,
-        fallbackActive: true,
       },
-    });
+      { status: 500 }
+    );
   }
-}
+});

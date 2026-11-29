@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { ensureUserProfileSchema } from "@/lib/db-sync";
 
 export const dynamic = "force-dynamic";
 
@@ -24,8 +23,6 @@ export async function GET(request: NextRequest) {
         { status: 401 }
       );
     }
-
-    await ensureUserProfileSchema().catch(() => {});
 
     const profile = await prisma.userProfile.findUnique({
       where: { userId: user.id },
@@ -65,8 +62,6 @@ export async function PUT(request: NextRequest) {
         { status: 401 }
       );
     }
-
-    await ensureUserProfileSchema().catch(() => {});
 
     const body = await request.json().catch(() => ({}));
     const {

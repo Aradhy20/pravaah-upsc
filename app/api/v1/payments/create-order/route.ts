@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getAuthenticatedUser } from "@/lib/auth";
 import {
   isPaymentSystemEnabled,
   PAYMENTS_DISABLED_MESSAGE,
@@ -14,36 +14,45 @@ import {
   resolveCanonicalPrice,
   REVERSE_PLAN_CODE_ALIASES,
 } from "@/lib/payments/pricing-catalogue";
+import {
+  compose,
+  withAuth,
+  withRateLimit,
+  withIdempotency,
+  withValidation,
+} from "@/lib/api/with-handler";
 
 export const dynamic = "force-dynamic";
+
+const createOrderSchema = z.object({
+  planCode: z.string().optional(),
+  plan: z.string().optional(),
+  productId: z.string().optional(),
+  billingInterval: z.string().optional(),
+  interval: z.string().optional(),
+  couponCode: z.string().optional(),
+});
+
+type CreateOrderInput = z.infer<typeof createOrderSchema>;
 
 /**
  * POST /api/v1/payments/create-order
  *
  * Authenticated endpoint to create a trusted Cashfree payment order.
  * - Enforces server-side price lookup (zero client price manipulation)
+ * - Protected by withRateLimit (10/hour per user) and withIdempotency
  * - Creates an order on Cashfree PG via official API
  * - Persists PENDING PaymentOrder in PostgreSQL
  * - Returns payment_session_id for Cashfree Web Checkout SDK
  */
-export async function POST(request: NextRequest) {
+export const POST = compose<CreateOrderInput>(
+  withAuth,
+  withRateLimit("payments_create_order"),
+  withIdempotency("payments_create_order"),
+  withValidation(createOrderSchema)
+)(async (_request: NextRequest, { user, body, idempotencyKey }) => {
   try {
-    // 1. Verify user authentication
-    const user = await getAuthenticatedUser(request);
-    if (!user) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required. Please sign in to choose a subscription plan.",
-          },
-        },
-        { status: 401 }
-      );
-    }
-
-    // 2. Verify payment gateway availability
+    // 1. Verify payment gateway availability
     if (!isPaymentSystemEnabled()) {
       return NextResponse.json(
         {
@@ -57,11 +66,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 3. Parse and validate request payload
-    const body = await request.json().catch(() => ({}));
-    const rawPlanCode = body.planCode || body.plan || body.productId || "PRO";
-    const rawBillingInterval = body.billingInterval || body.interval || "MONTHLY";
-    const couponCode = body.couponCode ? String(body.couponCode).trim().toUpperCase() : null;
+    // 2. Parse and normalize request payload
+    const rawPlanCode = body?.planCode || body?.plan || body?.productId || "PRO";
+    const rawBillingInterval = body?.billingInterval || body?.interval || "MONTHLY";
+    const couponCode = body?.couponCode ? String(body.couponCode).trim().toUpperCase() : null;
 
     const canonicalCode = normalizePlanCode(rawPlanCode);
     const billingInterval = normalizeBillingInterval(rawBillingInterval);
@@ -79,7 +87,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 4. Server-side Plan & Price Lookup (Zero client trust on amount)
+    // 3. Server-side Plan & Price Lookup (Zero client trust on amount)
     const candidateCodes = REVERSE_PLAN_CODE_ALIASES[canonicalCode] || [canonicalCode];
     const plan = await prisma.plan.findFirst({
       where: {
@@ -110,7 +118,6 @@ export async function POST(request: NextRequest) {
       (p) => p.billingInterval === billingInterval && p.isActive
     );
 
-    // If database price matches canonical, use it; otherwise use authoritative canonical price
     const baseAmount = priceRecord?.amountRupees ?? canonicalPrice.amountRupees;
     let finalAmount = baseAmount;
     let discountAmount = 0;
@@ -138,21 +145,21 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 5. Generate Unique Order Identifier
+    // 4. Generate Unique Order Identifier
     const clientOrderId = `CF_${Date.now()}_${crypto.randomBytes(4).toString("hex")}`;
     const provider = getCashfreeProvider();
 
-    // 6. Call Cashfree Hosted Checkout Order API
+    // 5. Call Cashfree Hosted Checkout Order API
     const cfOrder = await provider.createOrder({
-      userId: user.id,
+      userId: user!.id,
       orderId: clientOrderId,
       amount: finalAmount,
       currency: "INR",
       productType: "SUBSCRIPTION",
       productId: plan.code,
       billingInterval: billingInterval as any,
-      customerEmail: user.email,
-      customerName: user.fullName || "UPSC Aspirant",
+      customerEmail: user!.email,
+      customerName: user!.fullName || "UPSC Aspirant",
       metadata: {
         planId: plan.id,
         planCode: plan.code,
@@ -162,15 +169,15 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // 7. Persist Pending Order in PostgreSQL
-    const order = await prisma.paymentOrder.create({
+    // 6. Persist Pending Order in PostgreSQL
+    await prisma.paymentOrder.create({
       data: {
         clientOrderId,
         gatewayOrderId: cfOrder.orderId,
         cashfreeOrderId: cfOrder.orderId,
         paymentSessionId: cfOrder.paymentSessionId,
         planId: plan.id,
-        userId: user.id,
+        userId: user!.id,
         productType: "SUBSCRIPTION",
         productId: plan.code,
         amount: finalAmount,
@@ -180,6 +187,7 @@ export async function POST(request: NextRequest) {
         environment: getCashfreeConfig().environment.toLowerCase(),
         isTest: getCashfreeConfig().environment === "TEST",
         metadataJson: JSON.stringify({
+          idempotencyKey,
           planId: plan.id,
           planCode: plan.code,
           planName: plan.name,
@@ -220,4 +228,4 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

@@ -1,32 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { RAGEngine } from "@/lib/services/rag-engine";
+import { compose, withRateLimit, withValidation } from "@/lib/api/with-handler";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json().catch(() => ({}));
-    const { query, examFamily, year, subject, maxResults } = body;
+const assistantSchema = z.object({
+  query: z.string().trim().min(1, "A non-empty query string is required."),
+  examFamily: z.string().optional().default("CSE"),
+  year: z.union([z.number(), z.string()]).optional(),
+  subject: z.string().optional(),
+  maxResults: z.union([z.number(), z.string()]).optional().default(5),
+});
 
-    if (!query || typeof query !== "string" || !query.trim()) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "A non-empty query string is required.",
-          },
-        },
-        { status: 400 }
-      );
-    }
+type AssistantInput = z.infer<typeof assistantSchema>;
+
+export const POST = compose<AssistantInput>(
+  withValidation(assistantSchema),
+  withRateLimit("ai")
+)(async (_request: NextRequest, { body }) => {
+  try {
+    const { query, examFamily, year, subject, maxResults } = body!;
 
     const ragResult = await RAGEngine.query({
       query,
       examFamily: examFamily || "CSE",
-      year: year ? parseInt(year) : undefined,
+      year: year ? parseInt(String(year), 10) : undefined,
       subject: subject || undefined,
-      maxResults: maxResults ? parseInt(maxResults) : 5,
+      maxResults: maxResults ? parseInt(String(maxResults), 10) : 5,
     });
 
     return NextResponse.json({
@@ -46,52 +47,4 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
-
-export async function GET(request: NextRequest) {
-  try {
-    const { searchParams } = new URL(request.url);
-    const query = searchParams.get("q") || searchParams.get("query");
-    const examFamily = searchParams.get("exam") || "CSE";
-    const year = searchParams.get("year");
-    const subject = searchParams.get("subject");
-
-    if (!query || !query.trim()) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "A query parameter ?q=... is required.",
-          },
-        },
-        { status: 400 }
-      );
-    }
-
-    const ragResult = await RAGEngine.query({
-      query,
-      examFamily,
-      year: year ? parseInt(year) : undefined,
-      subject: subject || undefined,
-      maxResults: 5,
-    });
-
-    return NextResponse.json({
-      success: true,
-      data: ragResult,
-    });
-  } catch (error: any) {
-    console.error("Error in GET /api/v1/ai/assistant:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_ERROR",
-          message: error.message || "Failed to process RAG query",
-        },
-      },
-      { status: 500 }
-    );
-  }
-}
+});

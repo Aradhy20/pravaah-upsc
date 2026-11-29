@@ -8,7 +8,7 @@ import {
   findOrCreateGoogleUser,
   GoogleUserProfile,
 } from "@/lib/google-auth";
-import { COOKIE_USER_ID, signSessionToken } from "@/lib/auth";
+import { COOKIE_USER_ID, createSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -100,8 +100,9 @@ export async function GET(request: NextRequest) {
     // 5. Find or Provision User
     const { user } = await findOrCreateGoogleUser(profile);
 
-    // 6. Set Signed Session Cookie and clear state cookie
-    cookieStore.set(COOKIE_USER_ID, signSessionToken(user.id), {
+    // 6. Set Revocable Session Cookie and clear state cookie
+    const sessionId = await createSession(user.id);
+    cookieStore.set(COOKIE_USER_ID, sessionId, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       path: "/",

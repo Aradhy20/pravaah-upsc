@@ -2,10 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { calculateScorecard, QuestionGradingInput } from "@/lib/scoring";
 import { getCurrentUser } from "@/lib/auth";
+import { compose, withIdempotency } from "@/lib/api/with-handler";
 
 export const dynamic = "force-dynamic";
 
-export async function POST(request: NextRequest) {
+export const POST = compose(
+  withIdempotency("tests_session_submit")
+)(async (request: NextRequest) => {
   try {
     const body = await request.json();
     const { sessionId, responses = [], totalTimeSpentSeconds = 0 } = body;
@@ -313,4 +316,5 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});
+

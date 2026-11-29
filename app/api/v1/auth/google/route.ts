@@ -7,7 +7,7 @@ import {
   verifyGoogleIdToken,
   findOrCreateGoogleUser,
 } from "@/lib/google-auth";
-import { COOKIE_USER_ID, signSessionToken } from "@/lib/auth";
+import { COOKIE_USER_ID, createSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -128,9 +128,10 @@ export async function POST(request: NextRequest) {
     // 2. Find or Provision User in PostgreSQL
     const { user, isNew } = await findOrCreateGoogleUser(googleProfile);
 
-    // 3. Set Signed Session Cookie
+    // 3. Set Revocable Database Session Cookie
+    const sessionId = await createSession(user.id);
     const cookieStore = cookies();
-    cookieStore.set(COOKIE_USER_ID, signSessionToken(user.id), {
+    cookieStore.set(COOKIE_USER_ID, sessionId, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       path: "/",
